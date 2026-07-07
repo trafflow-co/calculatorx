@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Калькулятор залива — тетрадь в клетку</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --paper: #111827;
+      --grid: rgba(212, 175, 55, 0.14);
+      --margin-red: rgba(212, 175, 55, 0.85);
+      --ink: #f9fafb;
+      --ink-muted: #b6bdc8;
+      --accent: #d4af37;
+      --accent-soft: rgba(212, 175, 55, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #2d333d 0, #111827 48%, #05070a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
+      color: var(--ink);
+    }
+
+    .notebook {
+      position: relative;
+      width: 100%;
+      max-width: 920px;
+      background-color: var(--paper);
+      padding: 24px 24px 22px 40px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(212, 175, 55, 0.32);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    /* Клетка */
+    .notebook::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 20px 20px;
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    /* Красная вертикальная линия слева */
+    .notebook::after {
+      content: "";
+      position: absolute;
+      top: 0; bottom: 0; left: 26px;
+      width: 1.5px;
+      background: var(--margin-red);
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    .notebook-inner { position: relative; z-index: 1; }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 14px;
+      border-bottom: 2px solid rgba(212, 175, 55, 0.68);
+      padding-bottom: 6px;
+    }
+
+    .title-main {
+      font-family: "Georgia", "Times New Roman", serif;
+      font-size: 22px;
+      letter-spacing: 0.03em;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .stamp {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      border: 1px solid rgba(212, 175, 55, 0.65);
+      padding: 4px 8px;
+      border-radius: 3px;
+      background: rgba(17, 24, 39, 0.88);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .block {
+      border: 1px solid rgba(212, 175, 55, 0.26);
+      border-radius: 6px;
+      background: rgba(17, 24, 39, 0.78);
+      padding: 10px 10px 10px 12px;
+    }
+
+    .block-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #d4af37;
+      margin-bottom: 6px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+      padding-bottom: 2px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+      margin: 6px 0 5px;
+      border-top: 1px dashed rgba(212, 175, 55, 0.24);
+      padding-top: 4px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 13px;
+    }
+
+    .row-label {
+      min-width: 112px;
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+
+    .row-value { flex: 1; }
+
+    .field-line {
+      position: relative;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+      padding: 2px 0 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .field-line span { font-size: 13px; }
+    .field-line strong { font-weight: 700; }
+    .field-line .hint { font-size: 11px; color: var(--ink-muted); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      background: rgba(212, 175, 55, 0.30);
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #d4af37;
+      border: 2px solid #111827;
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.28);
+      cursor: pointer;
+      margin-top: -6px;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #d4af37;
+      border: 2px solid #111827;
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.28);
+      cursor: pointer;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 12px;
+    }
+
+    .checkbox-row input { width: 14px; height: 14px; cursor: pointer; }
+    .checkbox-row label { cursor: pointer; }
+    .checkbox-row span { font-size: 11px; color: var(--ink-muted); }
+
+    .price-main {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .price-main .rub { font-size: 14px; }
+    .price-main .per { font-size: 12px; color: var(--ink-muted); }
+
+    .price-sub {
+      font-size: 13px;
+      margin-bottom: 8px;
+      border-bottom: 1px dashed rgba(212, 175, 55, 0.28);
+      padding-bottom: 4px;
+    }
+
+    .price-sub strong { font-weight: 700; }
+
+    .metrics { display: grid; gap: 8px; margin-bottom: 6px; }
+
+    .metric-line {
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .metric-label { color: var(--ink-muted); }
+    .metric-value { font-weight: 600; }
+    .metric-value.flat { color: var(--accent); }
+
+
+    .purchase-block {
+      margin-top: 10px;
+      border: 1.5px solid rgba(212, 175, 55, 0.55);
+      border-radius: 6px;
+      background: rgba(3, 7, 18, 0.36);
+      padding: 10px 12px;
+    }
+
+    .purchase-btn {
+      display: inline-block;
+      background: #d4af37;
+      color: #111827;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 7px 14px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .purchase-text {
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--ink);
+    }
+
+    .purchase-text .price-tag {
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .purchase-text .warning {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #fde68a;
+      background: rgba(212, 175, 55, 0.13);
+      border-left: 2px solid #d4af37;
+      padding: 4px 7px;
+      border-radius: 0 3px 3px 0;
+      line-height: 1.55;
+    }
+    .footer-note {
+      margin-top: 8px;
+      font-size: 10px;
+      color: var(--ink-muted);
+      border-top: 1px dashed rgba(212, 175, 55, 0.28);
+      padding-top: 4px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="notebook">
+    <div class="notebook-inner">
+      <div class="header-row">
+        <div class="title-main">КАЛЬКУЛЯТОР ЗАЛИВА</div>
+        <div class="stamp">Форма расчёта</div>
+      </div>
+
+      <div class="layout">
+        <!-- ЛЕВАЯ ЧАСТЬ: ВВОД -->
+        <div class="block">
+          <div class="section-label">Аккаунты по платформам</div>
+
+          <div class="row">
+            <div class="row-label">Instagram</div>
+            <div class="row-value">
+              <div class="field-line">
+                <span><strong id="instaDisplay">0</strong> шт.</span>
+                <span class="hint">(0–100)</span>
+              </div>
+              <input type="range" id="instaRange" min="0" max="100" step="1" value="0" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="row-label">YouTube</div>
+            <div class="row-value">
+              <div class="field-line">
+                <span><strong id="ytDisplay">0</strong> шт.</span>
+                <span class="hint">(0–100)</span>
+              </div>
+              <input type="range" id="ytRange" min="0" max="100" step="1" value="0" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="row-label">TikTok</div>
+            <div class="row-value">
+              <div class="field-line">
+                <span><strong id="ttDisplay">0</strong> шт.</span>
+                <span class="hint">(0–100)</span>
+              </div>
+              <input type="range" id="ttRange" min="0" max="100" step="1" value="0" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="row-label">ВКонтакте</div>
+            <div class="row-value">
+              <div class="field-line">
+                <span><strong id="vkDisplay">0</strong> шт.</span>
+                <span class="hint">(0–100)</span>
+              </div>
+              <input type="range" id="vkRange" min="0" max="100" step="1" value="0" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="row-label">Другая соц&nbsp;сеть</div>
+            <div class="row-value">
+              <div class="field-line">
+                <span><strong id="otherDisplay">0</strong> шт.</span>
+                <span class="hint">(0–100)</span>
+              </div>
+              <input type="range" id="otherRange" min="0" max="100" step="1" value="0" />
+            </div>
+          </div>
+
+          <div class="section-label" style="margin-top: 8px;">Параметры</div>
+
+          <div class="row">
+            <div class="row-label">Видео в&nbsp;день</div>
+            <div class="row-value">
+              <div class="field-line">
+                <span><strong id="videosDisplay">2</strong> шт. на аккаунт</span>
+                <span class="hint">(доступно: 2 или 3)</span>
+              </div>
+              <input type="range" id="videosRange" min="2" max="3" step="1" value="2" />
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom: 4px;">
+            <div class="row-label">Уникализация</div>
+            <div class="row-value">
+              <div class="checkbox-row">
+                <input type="checkbox" id="uniqueCheckbox" checked />
+                <label for="uniqueCheckbox"><strong>Нужна уникализация</strong></label>
+              </div>
+              <div class="checkbox-row">
+                <span>Без уникализации скидка 15%.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ЗАКУП АККАУНТОВ -->
+          <div class="purchase-block">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+              <div class="purchase-btn" style="margin-bottom:0;">📦 Закуп аккаунтов</div>
+              <label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;cursor:pointer;">
+                <input type="checkbox" id="purchaseCheckbox" style="width:15px;height:15px;cursor:pointer;" />
+                Добавить к заказу
+              </label>
+            </div>
+            <div class="purchase-text">
+              <span class="price-tag">Стоимость закупа зависит от объема</span>, любая соцсеть. <em>Единоразовая покупка.</em><br/>
+              1–10 — 1 500 ₽/акк · 11–29 — 1 300 ₽/акк · 30–49 — 1 100 ₽/акк · 50–99 — 1 000 ₽/акк · 100+ — 700 ₽/акк<br/>
+              На все аккаунты действует гарантия: при бане или теневом бане (0 просмотров) заменяем за свой счёт.
+              <div class="warning">
+                ⚠️ Гарантия действует пока доступы остаются у нас. При передаче логина и пароля гарантия аннулируется.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ПРАВАЯ ЧАСТЬ: РЕЗУЛЬТАТ -->
+        <div class="block">
+          <div class="block-title">ИТОГО</div>
+
+          <div class="price-main">
+            <span id="finalPrice">0</span>
+            <span class="rub">₽</span>
+            <span class="per">в месяц</span>
+          </div>
+          <div class="price-sub">
+            ≈ <strong><span id="perAccountPrice">0</span> ₽</strong> за аккаунт,
+            <span id="summaryVideos">2</span> видео в день,
+            <span id="summaryUnique">с уникализацией</span>.
+          </div>
+
+          <div class="metrics">
+            <div class="metric-line">
+              <span class="metric-label">Аккаунтов всего:</span>
+              <span class="metric-value" id="totalAccounts">0</span>
+            </div>
+            <div class="metric-line">
+              <span class="metric-label">Видео в месяц (всего):</span>
+              <span class="metric-value" id="totalVideos">0</span>
+            </div>
+            <div class="metric-line">
+              <span class="metric-label">Видео в месяц на 1 акк:</span>
+              <span class="metric-value" id="perAccVideos">48</span>
+            </div>
+            <div class="metric-line">
+              <span class="metric-label">Режим цены:</span>
+              <span class="metric-value" id="rateMode">—</span>
+            </div>
+            <div class="metric-line" id="purchaseLine" style="display:none;">
+              <span class="metric-label" id="purchaseLabel">Закуп аккаунтов:</span>
+              <span class="metric-value" id="purchaseCost">0</span>
+            </div>
+          </div>
+
+          <div class="metric-line" id="totalWithPurchaseLine" style="display:none;border-top:1px solid rgba(212,175,55,0.35);padding-top:6px;margin-top:2px;">
+              <span class="metric-label" style="font-weight:700;color:var(--ink);">Итого с закупом:</span>
+              <span class="metric-value" style="font-size:15px;" id="totalWithPurchase">0 ₽</span>
+            </div>
+
+          <div class="footer-note">
+            <strong>Стоимость рассчитывается автоматически с учетом:</strong><br/>
+            количества аккаунтов, количества видео в день (2 или 3) и необходимости уникализации.<br/>
+            Без уникализации — минус 15% от стоимости ведения.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const instaRange    = document.getElementById("instaRange");
+    const ytRange       = document.getElementById("ytRange");
+    const ttRange       = document.getElementById("ttRange");
+    const vkRange       = document.getElementById("vkRange");
+    const otherRange    = document.getElementById("otherRange");
+    const videosRange   = document.getElementById("videosRange");
+    const uniqueCheckbox = document.getElementById("uniqueCheckbox");
+
+    const instaDisplay  = document.getElementById("instaDisplay");
+    const ytDisplay     = document.getElementById("ytDisplay");
+    const ttDisplay     = document.getElementById("ttDisplay");
+    const vkDisplay     = document.getElementById("vkDisplay");
+    const otherDisplay  = document.getElementById("otherDisplay");
+    const videosDisplay = document.getElementById("videosDisplay");
+
+    const finalPriceEl      = document.getElementById("finalPrice");
+    const perAccountPriceEl = document.getElementById("perAccountPrice");
+    const summaryVideosEl   = document.getElementById("summaryVideos");
+    const summaryUniqueEl   = document.getElementById("summaryUnique");
+    const totalAccountsEl   = document.getElementById("totalAccounts");
+    const totalVideosEl     = document.getElementById("totalVideos");
+    const perAccVideosEl    = document.getElementById("perAccVideos");
+    const rateModeEl        = document.getElementById("rateMode");
+
+    function fmt(n) { return n.toLocaleString("ru-RU"); }
+
+    // Базовая цена С уникализацией при 2 видео/день:
+    // Ставка за акк (с уник, 2 вид/день):
+    //   1–100 акк  → шкала 15 000 ₽/акк → 1 990 ₽/акк
+    //   100–300    → плавно 1 990 → 1 490 ₽/акк
+    //   300+       → фикс 1 490 ₽/акк
+    // Цены × 1.25 от базовых:
+    // 1 акк = 18 750 ₽, 100 акк = 248 750 ₽ (2 488 ₽/акк), 300+ = фикс 1 863 ₽/акк
+    const PRICE_1  = 18750;
+    const PRICE_100 = 248750;
+    const SLOPE    = (PRICE_100 - PRICE_1) / 99; // 230000 / 99
+    const RATE_100 = 2488;  // ₽/акк при 100
+    const RATE_300 = 1863;  // ₽/акк при 300+
+
+    function pricePerAccount(n) {
+      if (n <= 100) return (PRICE_1 + (n - 1) * SLOPE) / n;
+      if (n >= 300) return RATE_300;
+      return RATE_100 - ((n - 100) / 200) * (RATE_100 - RATE_300);
+    }
+
+    function basePriceWithUnique2vid(n) {
+      if (n <= 0) return 0;
+      if (n <= 100) return Math.round((PRICE_1 + (n - 1) * SLOPE) / 50) * 50;
+      return Math.round(pricePerAccount(n) * n);
+    }
+
+    function calcPrice(accounts, videosPerDay, withUnique) {
+      const base2 = basePriceWithUnique2vid(accounts);
+      const extra = Math.max(0, videosPerDay - 2);
+      const coef  = 1 + extra * 0.145;
+      let price   = base2 * coef;
+      if (accounts <= 100) price = Math.round(price / 50) * 50;
+      if (!withUnique) price = Math.round(price * 0.85);
+      return Math.round(price);
+    }
+
+    const purchaseCheckbox = document.getElementById("purchaseCheckbox");
+    const purchaseCostEl   = document.getElementById("purchaseCost");
+    const purchaseLabelEl  = document.getElementById("purchaseLabel");
+    const purchaseLine     = document.getElementById("purchaseLine");
+    const totalWithPurchaseLine = document.getElementById("totalWithPurchaseLine");
+    const totalWithPurchaseEl   = document.getElementById("totalWithPurchase");
+
+    function getPurchaseRate(accounts) {
+      if (accounts <= 0) return 0;
+      if (accounts <= 10) return 1500;
+      if (accounts <= 29) return 1300;
+      if (accounts <= 49) return 1100;
+      if (accounts <= 99) return 1000;
+      return 700;
+    }
+
+    function updateUI() {
+      const insta  = parseInt(instaRange.value,  10);
+      const yt     = parseInt(ytRange.value,     10);
+      const tt     = parseInt(ttRange.value,     10);
+      const vk     = parseInt(vkRange.value,     10);
+      const other  = parseInt(otherRange.value,  10);
+      const videos = parseInt(videosRange.value, 10);
+      const withUnique = uniqueCheckbox.checked;
+      const withPurchase = purchaseCheckbox.checked;
+
+      instaDisplay.textContent  = insta;
+      ytDisplay.textContent     = yt;
+      ttDisplay.textContent     = tt;
+      vkDisplay.textContent     = vk;
+      otherDisplay.textContent  = other;
+      videosDisplay.textContent = videos;
+
+      const total   = insta + yt + tt + vk + other;
+      const price   = calcPrice(total, videos, withUnique);
+      const perAcc  = total > 0 ? Math.round(price / total) : 0;
+
+      finalPriceEl.textContent      = fmt(price);
+      perAccountPriceEl.textContent = fmt(perAcc);
+      summaryVideosEl.textContent   = videos;
+      summaryUniqueEl.textContent   = withUnique ? "с уникализацией" : "без уникализации";
+      totalAccountsEl.textContent   = total;
+
+      const vpm = videos * 6 * 4;
+      totalVideosEl.textContent  = fmt(vpm * total);
+      perAccVideosEl.textContent = fmt(vpm);
+
+      if (total === 0) {
+        rateModeEl.innerHTML = "—";
+        rateModeEl.className = "metric-value";
+      } else if (total > 300) {
+        rateModeEl.innerHTML = "<b>фикс. 1 863 ₽/акк</b>";
+        rateModeEl.className = "metric-value flat";
+      } else if (total > 100) {
+        rateModeEl.innerHTML = "<b>↘ плавное снижение</b> (" + fmt(perAcc) + " ₽/акк)";
+        rateModeEl.className = "metric-value flat";
+      } else {
+        rateModeEl.innerHTML = "<b>↘ плавное снижение</b> (" + fmt(perAcc) + " ₽/акк)";
+        rateModeEl.className = "metric-value flat";
+      }
+
+      // Закуп аккаунтов
+      if (withPurchase && total > 0) {
+        const purchaseRate = getPurchaseRate(total);
+        const purchaseCost = total * purchaseRate;
+        purchaseLabelEl.textContent = "Закуп аккаунтов (" + fmt(total) + " × " + fmt(purchaseRate) + " ₽/акк):";
+        purchaseCostEl.textContent = fmt(purchaseCost) + " ₽";
+        totalWithPurchaseEl.textContent = fmt(price + purchaseCost) + " ₽";
+        purchaseLine.style.display = "";
+        totalWithPurchaseLine.style.display = "";
+      } else {
+        purchaseLine.style.display = "none";
+        totalWithPurchaseLine.style.display = "none";
+      }
+    }
+
+    [instaRange, ytRange, ttRange, vkRange, otherRange, videosRange].forEach(el =>
+      el.addEventListener("input", updateUI)
+    );
+    uniqueCheckbox.addEventListener("change", updateUI);
+    purchaseCheckbox.addEventListener("change", updateUI);
+
+    updateUI();
+  </script>
+</body>
+</html>
